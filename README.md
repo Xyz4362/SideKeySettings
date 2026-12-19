@@ -1,6 +1,6 @@
 # 侧键设置（SideKeySettings）
 
-面向 OPPO / 一加 ColorOS 的侧键自定义工具。仅使用 **Shizuku + 无障碍服务**，不包含 Root、LSPosed 或背部敲击功能。
+面向 OPPO / 一加 ColorOS 的侧键自定义工具。仅使用 **Shizuku + 无障碍服务**，不包含 Root、LSPosed。
 
 > **维护状态**
 >
