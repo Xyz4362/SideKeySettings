@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">侧键设置</string>
+    <string name="accessibility_description">用于识别侧键、执行主页/通知栏/截图等系统操作，并保持按键监听服务运行。不会读取屏幕内容。</string>
+    <string name="notification_channel_service">侧键监听</string>
+    <string name="notification_title">侧键监听已启用</string>
+    <string name="notification_text">侧键监听中</string>
+</resources>
