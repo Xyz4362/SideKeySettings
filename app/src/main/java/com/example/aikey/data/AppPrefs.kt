@@ -24,6 +24,14 @@ class AppPrefs(context: Context) {
             .putInt(KEY_LONG_PRESS_MS, value.coerceIn(MIN_LONG_PRESS_MS, MAX_LONG_PRESS_MS))
             .apply()
 
+    var longPressReleaseTrigger: Boolean
+        get() = prefs.getBoolean(KEY_LONG_PRESS_RELEASE_TRIGGER, false)
+        set(value) = prefs.edit().putBoolean(KEY_LONG_PRESS_RELEASE_TRIGGER, value).apply()
+
+    var vibrationStrength: VibrationStrength
+        get() = VibrationStrength.fromKey(prefs.getString(KEY_VIBRATION_STRENGTH, null))
+        set(value) = prefs.edit().putString(KEY_VIBRATION_STRENGTH, value.key).apply()
+
     var logExportEnabled: Boolean
         get() = prefs.getBoolean(KEY_LOG_EXPORT_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_LOG_EXPORT_ENABLED, value).apply()
@@ -89,6 +97,8 @@ class AppPrefs(context: Context) {
         private const val PREFS_NAME = "aikey_prefs"
         private const val KEY_SERVICE_ENABLED = "service_enabled"
         private const val KEY_LONG_PRESS_MS = "long_press_ms"
+        private const val KEY_LONG_PRESS_RELEASE_TRIGGER = "long_press_release_trigger"
+        private const val KEY_VIBRATION_STRENGTH = "vibration_strength"
         private const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         private const val KEY_HAPTIC_PREFIX = "haptic_"
         private const val KEY_LOG_EXPORT_ENABLED = "log_export_enabled"
@@ -101,9 +111,9 @@ class AppPrefs(context: Context) {
         private const val KEY_SILENT_DND_ENABLED = "silent_dnd_enabled"
         private const val KEY_BLACKLIST_PACKAGES = "blacklist_packages"
 
-        const val MIN_LONG_PRESS_MS = 300
+        const val MIN_LONG_PRESS_MS = 200
         const val MAX_LONG_PRESS_MS = 1500
-        const val DEFAULT_LONG_PRESS_MS = 600
+        const val DEFAULT_LONG_PRESS_MS = 500
         const val MIN_DOUBLE_TAP_WINDOW_MS = 150
         const val MAX_DOUBLE_TAP_WINDOW_MS = 600
         const val DEFAULT_DOUBLE_TAP_WINDOW_MS = 300

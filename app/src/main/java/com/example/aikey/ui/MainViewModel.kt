@@ -23,6 +23,7 @@ import com.example.aikey.actions.ShizukuShell
 import com.example.aikey.data.ActionConfig
 import com.example.aikey.data.AppPrefs
 import com.example.aikey.data.Gesture
+import com.example.aikey.data.VibrationStrength
 import com.example.aikey.input.KeyLogStore
 import com.example.aikey.service.AiKeyAccessibilityService
 import com.example.aikey.service.AiKeyService
@@ -45,6 +46,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     var longPressMs by mutableStateOf(prefs.longPressMs)
+        private set
+
+    var longPressReleaseTrigger by mutableStateOf(prefs.longPressReleaseTrigger)
+        private set
+
+    var vibrationStrength by mutableStateOf(prefs.vibrationStrength)
         private set
 
     var logExportEnabled by mutableStateOf(prefs.logExportEnabled)
@@ -128,6 +135,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val coerced = value.coerceIn(AppPrefs.MIN_LONG_PRESS_MS, AppPrefs.MAX_LONG_PRESS_MS)
         longPressMs = coerced
         prefs.longPressMs = coerced
+    }
+
+    fun updateLongPressReleaseTrigger(enabled: Boolean) {
+        longPressReleaseTrigger = enabled
+        prefs.longPressReleaseTrigger = enabled
+    }
+
+    fun updateVibrationStrength(strength: VibrationStrength) {
+        vibrationStrength = strength
+        prefs.vibrationStrength = strength
     }
 
     fun updateHapticEnabled(gesture: Gesture, enabled: Boolean) {

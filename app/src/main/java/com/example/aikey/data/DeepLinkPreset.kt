@@ -24,6 +24,11 @@ enum class DeepLinkPreset(
         "alipay_pay",
         "支付宝付款码",
         "alipays://platformapi/startapp?saId=20000056&source=shortcut#Intent;component=com.eg.android.AlipayGphone/com.alipay.mobile.quinox.LauncherActivity;B.directly=true;B.fromDesktop=true;end"
+    ),
+    ALIPAY_TRANSIT(
+        "alipay_transit",
+        "支付宝乘车码",
+        "alipays://platformapi/startapp?appId=200011235&chInfo=ch_oppoSide"
     );
 
     companion object {

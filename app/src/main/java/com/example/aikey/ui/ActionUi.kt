@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.DoNotDisturbOn
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
@@ -47,6 +49,10 @@ fun actionLabel(config: ActionConfig): String = when (config.type) {
     ActionType.HOME -> "回到桌面"
     ActionType.LOCK_SCREEN -> "锁屏"
     ActionType.POWER_MENU -> "电源菜单"
+    ActionType.DND_ON -> "开启免打扰"
+    ActionType.DND_OFF -> "关闭免打扰"
+    ActionType.DND_TOGGLE -> "免打扰循环"
+    ActionType.NFC_ON -> "开启 NFC"
     ActionType.SHIZUKU_COMMAND -> "Shizuku 命令"
     ActionType.DEEP_LINK -> "打开深度链接"
     ActionType.PRESET_DEEP_LINK -> DeepLinkPreset.fromId(config.presetId)?.label ?: "预设跳转"
@@ -56,6 +62,7 @@ fun actionLabel(config: ActionConfig): String = when (config.type) {
     ActionType.MEDIA_GROUP -> "媒体控制"
     ActionType.RINGER_GROUP -> "铃声模式"
     ActionType.XIAOBU_GROUP -> "小布相关（ColorOS）"
+    ActionType.DND_GROUP -> "免打扰"
 }
 
 fun actionDescription(config: ActionConfig): String = when (config.type) {
@@ -89,6 +96,11 @@ fun actionIcon(type: ActionType): ImageVector = when (type) {
     ActionType.HOME -> Icons.Default.Home
     ActionType.LOCK_SCREEN -> Icons.Default.Lock
     ActionType.POWER_MENU -> Icons.Default.PowerSettingsNew
+    ActionType.DND_ON, ActionType.DND_OFF, ActionType.DND_TOGGLE, ActionType.DND_GROUP ->
+        Icons.Default.DoNotDisturbOn
+
+    ActionType.NFC_ON -> Icons.Default.Nfc
+
     ActionType.SHIZUKU_COMMAND -> Icons.Default.Build
     ActionType.DEEP_LINK -> Icons.Default.Link
     ActionType.PRESET_DEEP_LINK -> Icons.Default.Link

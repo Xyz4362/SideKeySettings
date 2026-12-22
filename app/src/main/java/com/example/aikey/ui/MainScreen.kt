@@ -53,6 +53,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,6 +93,7 @@ import com.example.aikey.data.ActionType
 import com.example.aikey.data.AppPrefs
 import com.example.aikey.data.DeepLinkPreset
 import com.example.aikey.data.Gesture
+import com.example.aikey.data.VibrationStrength
 import com.example.aikey.input.KeyLogStore
 import com.example.aikey.service.AiKeyService
 import kotlin.math.roundToInt
@@ -119,6 +121,7 @@ fun MainScreen(viewModel: MainViewModel) {
     var mediaPickerFor by remember { mutableStateOf<Gesture?>(null) }
     var ringerCycleFor by remember { mutableStateOf<Gesture?>(null) }
     var xiaobuPickerFor by remember { mutableStateOf<Gesture?>(null) }
+    var dndPickerFor by remember { mutableStateOf<Gesture?>(null) }
     var blacklistPickerVisible by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -204,12 +207,16 @@ fun MainScreen(viewModel: MainViewModel) {
                     expanded = expandedGesture == gesture,
                     runWhenLocked = viewModel.runWhenLocked[gesture] == true,
                     hapticEnabled = viewModel.haptics[gesture] == true,
+                    longPressMs = viewModel.longPressMs,
+                    longPressReleaseTrigger = viewModel.longPressReleaseTrigger,
                     onToggleExpanded = {
                         expandedGesture = if (expandedGesture == gesture) null else gesture
                     },
                     onSelectAction = { actionPickerFor = gesture },
                     onRunWhenLockedChange = { viewModel.updateRunWhenLocked(gesture, it) },
-                    onHapticChange = { viewModel.updateHapticEnabled(gesture, it) }
+                    onHapticChange = { viewModel.updateHapticEnabled(gesture, it) },
+                    onLongPressChange = viewModel::updateLongPressMs,
+                    onLongPressReleaseTriggerChange = viewModel::updateLongPressReleaseTrigger
                 )
             }
 
@@ -229,12 +236,12 @@ fun MainScreen(viewModel: MainViewModel) {
 
             item {
                 AdvancedCard(
-                    longPressMs = viewModel.longPressMs,
                     doubleTapWindowMs = viewModel.doubleTapWindowMs,
+                    vibrationStrength = viewModel.vibrationStrength,
                     silentDndEnabled = viewModel.silentDndEnabled,
                     hideFromRecents = viewModel.hideFromRecents,
-                    onLongPressChange = viewModel::updateLongPressMs,
                     onDoubleTapWindowChange = viewModel::updateDoubleTapWindowMs,
+                    onVibrationStrengthChange = viewModel::updateVibrationStrength,
                     onSilentDndChange = viewModel::updateSilentDndEnabled,
                     onHideFromRecentsChange = viewModel::updateHideFromRecents
                 )
@@ -306,6 +313,11 @@ fun MainScreen(viewModel: MainViewModel) {
 
                     ActionType.XIAOBU_GROUP -> {
                         xiaobuPickerFor = gesture
+                        actionPickerFor = null
+                    }
+
+                    ActionType.DND_GROUP -> {
+                        dndPickerFor = gesture
                         actionPickerFor = null
                     }
 
@@ -399,6 +411,16 @@ fun MainScreen(viewModel: MainViewModel) {
             onSelect = { type ->
                 viewModel.setAction(gesture, ActionConfig(type = type))
                 xiaobuPickerFor = null
+            }
+        )
+    }
+
+    dndPickerFor?.let { gesture ->
+        DndPickerSheet(
+            onDismiss = { dndPickerFor = null },
+            onSelect = { type ->
+                viewModel.setAction(gesture, ActionConfig(type = type))
+                dndPickerFor = null
             }
         )
     }
@@ -550,10 +572,14 @@ private fun ActionRow(
     expanded: Boolean,
     runWhenLocked: Boolean,
     hapticEnabled: Boolean,
+    longPressMs: Int,
+    longPressReleaseTrigger: Boolean,
     onToggleExpanded: () -> Unit,
     onSelectAction: () -> Unit,
     onRunWhenLockedChange: (Boolean) -> Unit,
-    onHapticChange: (Boolean) -> Unit
+    onHapticChange: (Boolean) -> Unit,
+    onLongPressChange: (Int) -> Unit,
+    onLongPressReleaseTriggerChange: (Boolean) -> Unit
 ) {
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
@@ -626,6 +652,48 @@ private fun ActionRow(
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (gesture == Gesture.LONG) {
+                        Column(modifier = Modifier.padding(top = 4.dp)) {
+                            Text(
+                                "长按阈值：${longPressMs} ms",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Slider(
+                                value = longPressMs.toFloat(),
+                                onValueChange = {
+                                    val stepped = (it / 50f).roundToInt() * 50
+                                    onLongPressChange(stepped)
+                                },
+                                valueRange = AppPrefs.MIN_LONG_PRESS_MS.toFloat()..
+                                    AppPrefs.MAX_LONG_PRESS_MS.toFloat(),
+                                steps = 24
+                            )
+                            Text(
+                                "范围 200–1500 ms，默认 500 ms。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("松手触发", style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        "开启后达到阈值不立即执行，松手才执行",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = longPressReleaseTrigger,
+                                    onCheckedChange = onLongPressReleaseTriggerChange
+                                )
+                            }
+                        }
                     }
                     Row(
                         modifier = Modifier
@@ -856,12 +924,12 @@ private fun DiagnosticsCard(
 
 @Composable
 private fun AdvancedCard(
-    longPressMs: Int,
     doubleTapWindowMs: Int,
+    vibrationStrength: VibrationStrength,
     silentDndEnabled: Boolean,
     hideFromRecents: Boolean,
-    onLongPressChange: (Int) -> Unit,
     onDoubleTapWindowChange: (Int) -> Unit,
+    onVibrationStrengthChange: (VibrationStrength) -> Unit,
     onSilentDndChange: (Boolean) -> Unit,
     onHideFromRecentsChange: (Boolean) -> Unit
 ) {
@@ -873,22 +941,6 @@ private fun AdvancedCard(
                 Text("高级设置", style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(12.dp))
-            Text("长按阈值：${longPressMs} ms", style = MaterialTheme.typography.bodyLarge)
-            Slider(
-                value = longPressMs.toFloat(),
-                onValueChange = {
-                    val stepped = (it / 50f).roundToInt() * 50
-                    onLongPressChange(stepped)
-                },
-                valueRange = AppPrefs.MIN_LONG_PRESS_MS.toFloat()..AppPrefs.MAX_LONG_PRESS_MS.toFloat(),
-                steps = 23
-            )
-            Text(
-                "按住达到阈值立即触发；范围 300–1500 ms，默认 600 ms。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(20.dp))
             Text("双击 / 三击判定窗口：${doubleTapWindowMs} ms", style = MaterialTheme.typography.bodyLarge)
             Slider(
                 value = doubleTapWindowMs.toFloat(),
@@ -905,6 +957,20 @@ private fun AdvancedCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(Modifier.height(20.dp))
+            Text("震动强度", style = MaterialTheme.typography.bodyLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                VibrationStrength.entries.forEach { strength ->
+                    FilterChip(
+                        selected = vibrationStrength == strength,
+                        onClick = { onVibrationStrengthChange(strength) },
+                        label = { Text(strength.label) }
+                    )
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {

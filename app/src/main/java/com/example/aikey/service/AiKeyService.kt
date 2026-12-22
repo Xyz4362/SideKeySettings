@@ -154,7 +154,7 @@ class AiKeyService : Service(), CoroutineScope {
         runCatching {
             val manager = getSystemService(VibratorManager::class.java)
             manager.defaultVibrator.vibrate(
-                VibrationEffect.createOneShot(30L, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(30L, prefs.vibrationStrength.amplitude)
             )
         }
     }

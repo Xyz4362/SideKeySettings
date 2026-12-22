@@ -19,6 +19,10 @@ enum class ActionType {
     HOME,
     LOCK_SCREEN,
     POWER_MENU,
+    DND_ON,
+    DND_OFF,
+    DND_TOGGLE,
+    NFC_ON,
     SHIZUKU_COMMAND,
     DEEP_LINK,
     PRESET_DEEP_LINK,
@@ -27,5 +31,6 @@ enum class ActionType {
     XIAOBU_SCREEN_RECOGNITION,
     MEDIA_GROUP,
     RINGER_GROUP,
-    XIAOBU_GROUP
+    XIAOBU_GROUP,
+    DND_GROUP
 }

@@ -60,6 +60,8 @@ private val actionSections = listOf(
         "系统",
         listOf(
             ActionOption(ActionType.POWER_MENU, "电源菜单", "打开系统电源菜单"),
+            ActionOption(ActionType.DND_GROUP, "免打扰", "开启、关闭、循环切换"),
+            ActionOption(ActionType.NFC_ON, "开启 NFC", "执行 svc nfc enable"),
             ActionOption(ActionType.SCREENSHOT, "截图", "使用无障碍服务截屏"),
             ActionOption(ActionType.NOTIFICATION_PANEL, "通知栏", "下拉通知栏"),
             ActionOption(ActionType.QUICK_SETTINGS, "控制中心", "打开快捷设置面板"),
@@ -83,6 +85,12 @@ private val mediaOptions = listOf(
     ActionOption(ActionType.MEDIA_PLAY_PAUSE, "播放 / 暂停", "发送媒体播放暂停键"),
     ActionOption(ActionType.MEDIA_PREVIOUS, "上一首", "发送媒体上一首键"),
     ActionOption(ActionType.MEDIA_NEXT, "下一首", "发送媒体下一首键")
+)
+
+private val dndOptions = listOf(
+    ActionOption(ActionType.DND_ON, "开启免打扰", "设为优先模式"),
+    ActionOption(ActionType.DND_OFF, "关闭免打扰", "恢复为全部通知"),
+    ActionOption(ActionType.DND_TOGGLE, "循环切换", "在开启与关闭之间切换")
 )
 
 private val ringerOptions = listOf(
@@ -153,6 +161,12 @@ fun ActionPickerSheet(
 @Composable
 fun MediaPickerSheet(onDismiss: () -> Unit, onSelect: (ActionType) -> Unit) {
     ChoicePickerSheet("媒体控制", mediaOptions, onDismiss, onSelect)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DndPickerSheet(onDismiss: () -> Unit, onSelect: (ActionType) -> Unit) {
+    ChoicePickerSheet("免打扰", dndOptions, onDismiss, onSelect)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -253,6 +267,12 @@ private fun isSelected(option: ActionType, current: ActionType): Boolean {
             ActionType.WAKE_XIAOBU,
             ActionType.XIAOBU_SCREEN_MEMORY,
             ActionType.XIAOBU_SCREEN_RECOGNITION
+        )
+
+        ActionType.DND_GROUP -> current in setOf(
+            ActionType.DND_ON,
+            ActionType.DND_OFF,
+            ActionType.DND_TOGGLE
         )
 
         else -> option == current

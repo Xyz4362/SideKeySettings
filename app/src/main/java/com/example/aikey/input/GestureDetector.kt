@@ -16,6 +16,7 @@ class GestureDetector(
 ) {
     private var isDown = false
     private var longFired = false
+    private var longArmed = false
     private var tapCount = 0
     private var longJob: Job? = null
     private var pendingJob: Job? = null
@@ -53,13 +54,18 @@ class GestureDetector(
         pendingJob = null
         isDown = true
         longFired = false
+        longArmed = false
         longJob?.cancel()
         longJob = scope.launch {
             delay(prefs.longPressMs.toLong())
             if (isDown && !longFired) {
-                longFired = true
-                tapCount = 0
-                fire(Gesture.LONG)
+                if (prefs.longPressReleaseTrigger) {
+                    longArmed = true
+                } else {
+                    longFired = true
+                    tapCount = 0
+                    fire(Gesture.LONG)
+                }
             }
         }
     }
@@ -72,6 +78,12 @@ class GestureDetector(
         if (longFired) {
             longFired = false
             tapCount = 0
+            return
+        }
+        if (longArmed) {
+            longArmed = false
+            tapCount = 0
+            fire(Gesture.LONG)
             return
         }
 
@@ -137,6 +149,7 @@ class GestureDetector(
         longJob = null
         isDown = false
         longFired = false
+        longArmed = false
         tapCount = 0
     }
 

@@ -103,6 +103,11 @@ class ActionExecutor(context: Context) {
             ActionType.HOME -> goHome()
             ActionType.LOCK_SCREEN -> lockScreen()
             ActionType.POWER_MENU -> powerMenu()
+            ActionType.DND_ON -> setDnd(true)
+            ActionType.DND_OFF -> setDnd(false)
+            ActionType.DND_TOGGLE -> toggleDnd()
+            ActionType.NFC_ON -> enableNfc()
+            ActionType.DND_GROUP -> Unit
             ActionType.SHIZUKU_COMMAND -> runShizukuCommand(action)
             ActionType.DEEP_LINK -> openDeepLink(action.deepLink)
             ActionType.PRESET_DEEP_LINK -> openPresetDeepLink(action.presetId)
@@ -264,6 +269,53 @@ class ActionExecutor(context: Context) {
             else -> AudioManager.RINGER_MODE_NORMAL
         }
         setRingerMode(next)
+    }
+
+    private fun setDnd(enabled: Boolean) {
+        val notificationManager = appContext.getSystemService(NotificationManager::class.java)
+        if (notificationManager?.isNotificationPolicyAccessGranted != true) {
+            showDialog("需要勿扰权限", "请在权限设置中授予本应用「勿扰」权限。")
+            return
+        }
+        val filter = if (enabled) {
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        } else {
+            NotificationManager.INTERRUPTION_FILTER_ALL
+        }
+        runCatching {
+            notificationManager.setInterruptionFilter(filter)
+        }.onFailure {
+            showDialog("无法修改免打扰", it.message ?: "系统拒绝了本次操作")
+        }
+    }
+
+    private fun toggleDnd() {
+        val notificationManager = appContext.getSystemService(NotificationManager::class.java)
+        if (notificationManager?.isNotificationPolicyAccessGranted != true) {
+            showDialog("需要勿扰权限", "请在权限设置中授予本应用「勿扰」权限。")
+            return
+        }
+        val enabled = notificationManager.currentInterruptionFilter !=
+            NotificationManager.INTERRUPTION_FILTER_ALL
+        setDnd(!enabled)
+    }
+
+    private fun enableNfc() {
+        if (ShizukuManager.status.value != ShizukuManager.Status.GRANTED) {
+            showDialog("Shizuku 未授权", "开启 NFC 需要先授权 Shizuku。")
+            return
+        }
+        scope.launch {
+            val result = ShizukuShell.exec("svc nfc enable", COMMAND_TIMEOUT_MS)
+            if (!result.isSuccess) {
+                showDialog(
+                    "开启 NFC 失败",
+                    result.error ?: result.stderr.ifBlank {
+                        if (result.timedOut) "执行超时" else "退出码 ${result.exitCode}"
+                    }
+                )
+            }
+        }
     }
 
     private fun powerMenu() {
