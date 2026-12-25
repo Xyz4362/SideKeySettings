@@ -94,6 +94,7 @@ import com.example.aikey.data.AppPrefs
 import com.example.aikey.data.DeepLinkPreset
 import com.example.aikey.data.Gesture
 import com.example.aikey.data.VibrationStrength
+import com.example.aikey.shortcuts.ShortcutKind
 import com.example.aikey.input.KeyLogStore
 import com.example.aikey.service.AiKeyService
 import kotlin.math.roundToInt
@@ -112,6 +113,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val accessibilityConnected by viewModel.accessibilityConnected.collectAsStateWithLifecycle()
     val serviceRunning by viewModel.serviceRunning.collectAsStateWithLifecycle()
     val lastGesture by viewModel.lastGesture.collectAsStateWithLifecycle()
+    val nfcState by viewModel.nfcState.collectAsStateWithLifecycle()
+    val nfcError by viewModel.nfcError.collectAsStateWithLifecycle()
 
     var actionPickerFor by remember { mutableStateOf<Gesture?>(null) }
     var appPickerFor by remember { mutableStateOf<Gesture?>(null) }
@@ -122,6 +125,9 @@ fun MainScreen(viewModel: MainViewModel) {
     var ringerCycleFor by remember { mutableStateOf<Gesture?>(null) }
     var xiaobuPickerFor by remember { mutableStateOf<Gesture?>(null) }
     var dndPickerFor by remember { mutableStateOf<Gesture?>(null) }
+    var nfcPickerFor by remember { mutableStateOf<Gesture?>(null) }
+    var shortcutPickerFor by remember { mutableStateOf<Gesture?>(null) }
+    var shortcutPickerKind by remember { mutableStateOf(ShortcutKind.STATIC) }
     var blacklistPickerVisible by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -321,6 +327,22 @@ fun MainScreen(viewModel: MainViewModel) {
                         actionPickerFor = null
                     }
 
+                    ActionType.NFC_GROUP -> {
+                        nfcPickerFor = gesture
+                        viewModel.refreshNfcState()
+                        actionPickerFor = null
+                    }
+
+                    ActionType.SHORTCUT_STATIC,
+                    ActionType.SHORTCUT_DYNAMIC,
+                    ActionType.SHORTCUT_PINNED -> {
+                        ShortcutKind.fromActionType(type)?.let { kind ->
+                            shortcutPickerKind = kind
+                            shortcutPickerFor = gesture
+                        }
+                        actionPickerFor = null
+                    }
+
                     else -> {
                         viewModel.setAction(gesture, ActionConfig(type = type))
                         actionPickerFor = null
@@ -422,6 +444,40 @@ fun MainScreen(viewModel: MainViewModel) {
                 viewModel.setAction(gesture, ActionConfig(type = type))
                 dndPickerFor = null
             }
+        )
+    }
+
+    nfcPickerFor?.let { gesture ->
+        NfcPickerSheet(
+            state = nfcState,
+            error = nfcError,
+            onDismiss = { nfcPickerFor = null },
+            onSelect = { type ->
+                viewModel.setAction(gesture, ActionConfig(type = type))
+                nfcPickerFor = null
+            }
+        )
+    }
+
+    shortcutPickerFor?.let { gesture ->
+        ShortcutPickerDialog(
+            kind = shortcutPickerKind,
+            onDismiss = { shortcutPickerFor = null },
+            onSelect = { shortcut ->
+                viewModel.setAction(
+                    gesture,
+                    ActionConfig(
+                        type = shortcut.kind.actionType,
+                        packageName = shortcut.packageName,
+                        appLabel = shortcut.appLabel,
+                        shortcutId = shortcut.shortcutId,
+                        shortcutLabel = shortcut.title
+                    )
+                )
+                shortcutPickerFor = null
+            },
+            loadShortcuts = viewModel::loadShortcuts,
+            testShortcut = viewModel::testShortcut
         )
     }
 

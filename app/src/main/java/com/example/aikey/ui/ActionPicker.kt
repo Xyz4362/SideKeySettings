@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.aikey.data.ActionConfig
 import com.example.aikey.data.ActionType
 import com.example.aikey.data.DeepLinkPreset
+import com.example.aikey.nfc.NfcState
 
 private data class ActionOption(
     val type: ActionType,
@@ -61,7 +62,7 @@ private val actionSections = listOf(
         listOf(
             ActionOption(ActionType.POWER_MENU, "电源菜单", "打开系统电源菜单"),
             ActionOption(ActionType.DND_GROUP, "免打扰", "开启、关闭、循环切换"),
-            ActionOption(ActionType.NFC_ON, "开启 NFC", "执行 svc nfc enable"),
+            ActionOption(ActionType.NFC_GROUP, "NFC", "开启、关闭、切换"),
             ActionOption(ActionType.SCREENSHOT, "截图", "使用无障碍服务截屏"),
             ActionOption(ActionType.NOTIFICATION_PANEL, "通知栏", "下拉通知栏"),
             ActionOption(ActionType.QUICK_SETTINGS, "控制中心", "打开快捷设置面板"),
@@ -69,6 +70,14 @@ private val actionSections = listOf(
             ActionOption(ActionType.LOCK_SCREEN, "锁屏", "锁定屏幕"),
             ActionOption(ActionType.CAMERA, "打开相机", "启动系统相机"),
             ActionOption(ActionType.FLASHLIGHT, "手电筒开关", "打开或关闭闪光灯")
+        )
+    ),
+    ActionSection(
+        "应用快捷方式",
+        listOf(
+            ActionOption(ActionType.SHORTCUT_STATIC, "静态快捷方式", "应用 manifest 中声明的快捷方式"),
+            ActionOption(ActionType.SHORTCUT_DYNAMIC, "动态快捷方式", "应用运行时注册的快捷方式"),
+            ActionOption(ActionType.SHORTCUT_PINNED, "固定快捷方式", "已固定到桌面的快捷方式")
         )
     ),
     ActionSection(
@@ -91,6 +100,12 @@ private val dndOptions = listOf(
     ActionOption(ActionType.DND_ON, "开启免打扰", "设为优先模式"),
     ActionOption(ActionType.DND_OFF, "关闭免打扰", "恢复为全部通知"),
     ActionOption(ActionType.DND_TOGGLE, "循环切换", "在开启与关闭之间切换")
+)
+
+private val nfcOptions = listOf(
+    ActionOption(ActionType.NFC_ON, "开启 NFC", "通过 Shizuku 打开 NFC"),
+    ActionOption(ActionType.NFC_OFF, "关闭 NFC", "通过 Shizuku 关闭 NFC"),
+    ActionOption(ActionType.NFC_TOGGLE, "切换 NFC", "根据当前状态自动切换")
 )
 
 private val ringerOptions = listOf(
@@ -167,6 +182,53 @@ fun MediaPickerSheet(onDismiss: () -> Unit, onSelect: (ActionType) -> Unit) {
 @Composable
 fun DndPickerSheet(onDismiss: () -> Unit, onSelect: (ActionType) -> Unit) {
     ChoicePickerSheet("免打扰", dndOptions, onDismiss, onSelect)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NfcPickerSheet(
+    state: NfcState,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSelect: (ActionType) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+            Text(
+                "NFC",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+            )
+            HorizontalDivider()
+            Text(
+                "当前状态：${state.label}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state == NfcState.ON) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+            )
+            if (!error.isNullOrBlank()) {
+                Text(
+                    "上次操作失败：$error",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
+            nfcOptions.forEach { option ->
+                ActionOptionRow(
+                    option = option,
+                    selected = false,
+                    onClick = { onSelect(option.type) }
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,6 +337,12 @@ private fun isSelected(option: ActionType, current: ActionType): Boolean {
             ActionType.DND_TOGGLE
         )
 
+        ActionType.NFC_GROUP -> current in setOf(
+            ActionType.NFC_ON,
+            ActionType.NFC_OFF,
+            ActionType.NFC_TOGGLE
+        )
+
         else -> option == current
     }
 }
@@ -312,10 +380,10 @@ fun PresetPickerSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(preset.label, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            preset.uri,
+                            preset.subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 2
                         )
                     }
                 }

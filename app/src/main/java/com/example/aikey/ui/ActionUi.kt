@@ -53,6 +53,11 @@ fun actionLabel(config: ActionConfig): String = when (config.type) {
     ActionType.DND_OFF -> "关闭免打扰"
     ActionType.DND_TOGGLE -> "免打扰循环"
     ActionType.NFC_ON -> "开启 NFC"
+    ActionType.NFC_OFF -> "关闭 NFC"
+    ActionType.NFC_TOGGLE -> "切换 NFC"
+    ActionType.SHORTCUT_STATIC -> config.shortcutLabel ?: "静态快捷方式"
+    ActionType.SHORTCUT_DYNAMIC -> config.shortcutLabel ?: "动态快捷方式"
+    ActionType.SHORTCUT_PINNED -> config.shortcutLabel ?: "固定快捷方式"
     ActionType.SHIZUKU_COMMAND -> "Shizuku 命令"
     ActionType.DEEP_LINK -> "打开深度链接"
     ActionType.PRESET_DEEP_LINK -> DeepLinkPreset.fromId(config.presetId)?.label ?: "预设跳转"
@@ -63,6 +68,7 @@ fun actionLabel(config: ActionConfig): String = when (config.type) {
     ActionType.RINGER_GROUP -> "铃声模式"
     ActionType.XIAOBU_GROUP -> "小布相关（ColorOS）"
     ActionType.DND_GROUP -> "免打扰"
+    ActionType.NFC_GROUP -> "NFC"
 }
 
 fun actionDescription(config: ActionConfig): String = when (config.type) {
@@ -72,7 +78,19 @@ fun actionDescription(config: ActionConfig): String = when (config.type) {
     ActionType.RINGER_CYCLE -> config.ringerSequence
         .mapNotNull { RingerStep.fromKey(it)?.label }
         .joinToString(" → ")
-    ActionType.PRESET_DEEP_LINK -> DeepLinkPreset.fromId(config.presetId)?.uri.orEmpty()
+    ActionType.PRESET_DEEP_LINK -> DeepLinkPreset.fromId(config.presetId)
+        ?.let { if (it.isCommand) it.command.orEmpty() else it.uri }
+        .orEmpty()
+    ActionType.SHORTCUT_STATIC,
+    ActionType.SHORTCUT_DYNAMIC,
+    ActionType.SHORTCUT_PINNED -> {
+        val kind = when (config.type) {
+            ActionType.SHORTCUT_DYNAMIC -> "动态快捷方式"
+            ActionType.SHORTCUT_PINNED -> "固定快捷方式"
+            else -> "静态快捷方式"
+        }
+        "${config.appLabel ?: config.packageName.orEmpty()} · $kind"
+    }
     ActionType.NONE -> "不执行任何操作"
     else -> ""
 }
@@ -99,7 +117,11 @@ fun actionIcon(type: ActionType): ImageVector = when (type) {
     ActionType.DND_ON, ActionType.DND_OFF, ActionType.DND_TOGGLE, ActionType.DND_GROUP ->
         Icons.Default.DoNotDisturbOn
 
-    ActionType.NFC_ON -> Icons.Default.Nfc
+    ActionType.NFC_ON, ActionType.NFC_OFF, ActionType.NFC_TOGGLE, ActionType.NFC_GROUP ->
+        Icons.Default.Nfc
+
+    ActionType.SHORTCUT_STATIC, ActionType.SHORTCUT_DYNAMIC, ActionType.SHORTCUT_PINNED ->
+        Icons.Default.Apps
 
     ActionType.SHIZUKU_COMMAND -> Icons.Default.Build
     ActionType.DEEP_LINK -> Icons.Default.Link

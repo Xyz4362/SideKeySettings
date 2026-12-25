@@ -23,6 +23,11 @@ enum class ActionType {
     DND_OFF,
     DND_TOGGLE,
     NFC_ON,
+    NFC_OFF,
+    NFC_TOGGLE,
+    SHORTCUT_STATIC,
+    SHORTCUT_DYNAMIC,
+    SHORTCUT_PINNED,
     SHIZUKU_COMMAND,
     DEEP_LINK,
     PRESET_DEEP_LINK,
@@ -32,5 +37,6 @@ enum class ActionType {
     MEDIA_GROUP,
     RINGER_GROUP,
     XIAOBU_GROUP,
-    DND_GROUP
+    DND_GROUP,
+    NFC_GROUP
 }

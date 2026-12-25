@@ -25,6 +25,12 @@ import com.example.aikey.data.AppPrefs
 import com.example.aikey.data.Gesture
 import com.example.aikey.data.VibrationStrength
 import com.example.aikey.input.KeyLogStore
+import com.example.aikey.nfc.NfcController
+import com.example.aikey.shortcuts.AppShortcut
+import com.example.aikey.shortcuts.ShortcutActionResult
+import com.example.aikey.shortcuts.ShortcutController
+import com.example.aikey.shortcuts.ShortcutKind
+import com.example.aikey.shortcuts.ShortcutLoadResult
 import com.example.aikey.service.AiKeyAccessibilityService
 import com.example.aikey.service.AiKeyService
 import com.example.aikey.service.SideKeyTileService
@@ -106,6 +112,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val accessibilityConnected = AiKeyAccessibilityService.connected
     val serviceRunning = AiKeyService.isRunning
     val lastGesture = AiKeyService.lastGesture
+    val nfcState = NfcController.state
+    val nfcError = NfcController.lastError
+
+    fun refreshNfcState() {
+        NfcController.refreshAsync()
+    }
 
     fun refreshSystemState() {
         notificationGranted = checkNotificationPermission()
@@ -314,6 +326,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
+    }
+
+    suspend fun loadShortcuts(kind: ShortcutKind): ShortcutLoadResult {
+        val apps = loadInstalledApps()
+        return ShortcutController.loadShortcuts(kind, apps)
+    }
+
+    suspend fun testShortcut(shortcut: AppShortcut): ShortcutActionResult {
+        return ShortcutController.startShortcut(
+            shortcut.packageName,
+            shortcut.shortcutId,
+            shortcut.kind
+        )
     }
 
     suspend fun loadInstalledApps(): List<InstalledApp> = withContext(Dispatchers.IO) {

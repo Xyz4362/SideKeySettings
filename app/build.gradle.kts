@@ -22,8 +22,8 @@ android {
         applicationId = "com.example.aikey"
         minSdk = 33
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.1.7"
+        versionCode = 18
+        versionName = "1.1.8"
     }
 
     signingConfigs {
@@ -65,6 +65,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     packaging {

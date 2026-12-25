@@ -11,6 +11,8 @@ data class ActionConfig(
     val type: ActionType = ActionType.NONE,
     val packageName: String? = null,
     val appLabel: String? = null,
+    val shortcutId: String? = null,
+    val shortcutLabel: String? = null,
     val command: String? = null,
     val deepLink: String? = null,
     val presetId: String? = null,
@@ -23,6 +25,8 @@ data class ActionConfig(
         put("type", type.name)
         packageName?.let { put("packageName", it) }
         appLabel?.let { put("appLabel", it) }
+        shortcutId?.let { put("shortcutId", it) }
+        shortcutLabel?.let { put("shortcutLabel", it) }
         command?.let { put("command", it) }
         deepLink?.let { put("deepLink", it) }
         presetId?.let { put("presetId", it) }
@@ -45,6 +49,8 @@ data class ActionConfig(
                     }.getOrDefault(ActionType.NONE),
                     packageName = json.optString("packageName").takeIf { it.isNotBlank() },
                     appLabel = json.optString("appLabel").takeIf { it.isNotBlank() },
+                    shortcutId = json.optString("shortcutId").takeIf { it.isNotBlank() },
+                    shortcutLabel = json.optString("shortcutLabel").takeIf { it.isNotBlank() },
                     command = json.optString("command").takeIf { it.isNotBlank() },
                     deepLink = json.optString("deepLink").takeIf { it.isNotBlank() },
                     presetId = json.optString("presetId").takeIf { it.isNotBlank() },

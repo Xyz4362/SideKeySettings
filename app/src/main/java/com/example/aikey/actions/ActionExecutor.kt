@@ -21,6 +21,9 @@ import com.example.aikey.data.ActionType
 import com.example.aikey.data.DeepLinkPreset
 import com.example.aikey.data.OutputMode
 import com.example.aikey.data.RingerStep
+import com.example.aikey.nfc.NfcController
+import com.example.aikey.shortcuts.ShortcutController
+import com.example.aikey.shortcuts.ShortcutKind
 import com.example.aikey.service.AiKeyAccessibilityService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,8 +109,13 @@ class ActionExecutor(context: Context) {
             ActionType.DND_ON -> setDnd(true)
             ActionType.DND_OFF -> setDnd(false)
             ActionType.DND_TOGGLE -> toggleDnd()
-            ActionType.NFC_ON -> enableNfc()
-            ActionType.DND_GROUP -> Unit
+            ActionType.NFC_ON -> setNfc(true)
+            ActionType.NFC_OFF -> setNfc(false)
+            ActionType.NFC_TOGGLE -> toggleNfc()
+            ActionType.SHORTCUT_STATIC,
+            ActionType.SHORTCUT_DYNAMIC,
+            ActionType.SHORTCUT_PINNED -> launchShortcut(action)
+            ActionType.DND_GROUP, ActionType.NFC_GROUP -> Unit
             ActionType.SHIZUKU_COMMAND -> runShizukuCommand(action)
             ActionType.DEEP_LINK -> openDeepLink(action.deepLink)
             ActionType.PRESET_DEEP_LINK -> openPresetDeepLink(action.presetId)
@@ -300,20 +308,39 @@ class ActionExecutor(context: Context) {
         setDnd(!enabled)
     }
 
-    private fun enableNfc() {
-        if (ShizukuManager.status.value != ShizukuManager.Status.GRANTED) {
-            showDialog("Shizuku 未授权", "开启 NFC 需要先授权 Shizuku。")
+    private fun setNfc(enabled: Boolean) {
+        scope.launch {
+            val result = NfcController.setNfcEnabled(enabled)
+            if (!result.success) {
+                showDialog(
+                    if (enabled) "开启 NFC 失败" else "关闭 NFC 失败",
+                    result.error ?: "未知错误"
+                )
+            }
+        }
+    }
+
+    private fun toggleNfc() {
+        scope.launch {
+            val result = NfcController.toggleNfc()
+            if (!result.success) {
+                showDialog("切换 NFC 失败", result.error ?: "未知错误")
+            }
+        }
+    }
+
+    private fun launchShortcut(action: ActionConfig) {
+        val kind = ShortcutKind.fromActionType(action.type) ?: return
+        val packageName = action.packageName
+        val shortcutId = action.shortcutId
+        if (packageName.isNullOrBlank() || shortcutId.isNullOrBlank()) {
+            showDialog("启动快捷方式失败", "快捷方式信息不完整")
             return
         }
         scope.launch {
-            val result = ShizukuShell.exec("svc nfc enable", COMMAND_TIMEOUT_MS)
-            if (!result.isSuccess) {
-                showDialog(
-                    "开启 NFC 失败",
-                    result.error ?: result.stderr.ifBlank {
-                        if (result.timedOut) "执行超时" else "退出码 ${result.exitCode}"
-                    }
-                )
+            val result = ShortcutController.startShortcut(packageName, shortcutId, kind)
+            if (!result.success) {
+                showDialog("启动快捷方式失败", result.error ?: "未知错误")
             }
         }
     }
@@ -402,7 +429,34 @@ class ActionExecutor(context: Context) {
             showDialog("预设跳转", "预设不存在，请重新选择")
             return
         }
-        openDeepLink(preset.uri)
+        if (preset.isCommand) {
+            runPresetCommand(preset)
+        } else {
+            openDeepLink(preset.uri)
+        }
+    }
+
+    private fun runPresetCommand(preset: DeepLinkPreset) {
+        val command = preset.command?.trim().orEmpty()
+        if (command.isEmpty()) {
+            showDialog("预设跳转", "预设命令为空，请重新选择")
+            return
+        }
+        if (ShizukuManager.status.value != ShizukuManager.Status.GRANTED) {
+            showDialog("Shizuku 未授权", "请先在权限页授权 Shizuku，再执行命令。")
+            return
+        }
+        scope.launch {
+            val result = ShizukuShell.exec(command, COMMAND_TIMEOUT_MS)
+            if (!result.isSuccess) {
+                showDialog(
+                    "预设命令失败",
+                    result.error ?: result.stderr.ifBlank {
+                        if (result.timedOut) "执行超时" else "退出码 ${result.exitCode}"
+                    }
+                )
+            }
+        }
     }
 
     private fun openDeepLink(rawLink: String?) {
